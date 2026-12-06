@@ -1,5 +1,6 @@
 name: Native app validation (not PS5 hardware)
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main, 'ci/**']
@@ -38,7 +39,7 @@ jobs:
   ps5-title:
     name: Full PS5 title cross-build and static package checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 300
     container:
       # Official Debian image; trixie supplies compatible LLVM19/SPIRV host tools.
       image: debian:trixie-20261020-slim@sha256:62bd423aeee912639ca8ee681c2b762cb3e25137e0a92b20be455898a9f034ad
@@ -72,6 +73,19 @@ jobs:
           git submodule update --init --depth 1
       - name: Build patched RADV and title, inspect ELF and FSELF
         run: scripts/test-native-build.sh
+      - name: Upload built title folder
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PPSA99575
+          path: build/app-ps5/title/PPSA99575
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Show build tree (debug)
+        if: always()
+        run: |
+          ls -la build/app-ps5/title 2>/dev/null || true
+          du -sh build/app-ps5/title/* 2>/dev/null || true
       - name: State the full-build validation boundary
         if: always()
         run: |
